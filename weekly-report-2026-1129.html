@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>诊断模块 · 周报 11/23–11/29</title>
+<style>
+  :root{
+    --bg:#FAFAF7; --paper:#FFFFFF; --ink:#16233B; --ink2:#44506B; --ink3:#7A869C;
+    --line:rgba(22,35,59,.13); --accent:#2F6FB2; --accent-soft:rgba(47,111,178,.10);
+    --bad:#C0453F; --bad-soft:rgba(192,69,63,.10);
+    --good:#2E8B57; --good-soft:rgba(46,139,87,.10);
+    --warn:#B7791F; --warn-soft:rgba(183,121,31,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#11151C;overflow:hidden}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+       color:var(--ink);-webkit-font-smoothing:antialiased}
+  #stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;
+         transform-origin:center center;background:var(--bg)}
+  .slide{position:absolute;inset:0;padding:74px 96px 64px;display:none;flex-direction:column;
+         background:var(--bg)}
+  .slide.active{display:flex;animation:in .45s ease both}
+  @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  .kicker{font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);
+          font-weight:700;margin-bottom:12px}
+  h1{font-size:64px;line-height:1.12;letter-spacing:-.02em;font-weight:800}
+  h2{font-size:44px;line-height:1.18;letter-spacing:-.015em;font-weight:800}
+  h3{font-size:22px;font-weight:700;letter-spacing:-.01em}
+  .lead{font-size:21px;color:var(--ink2);line-height:1.6;margin-top:14px}
+  .dim{color:var(--ink3)}
+  .accent{color:var(--accent)}
+  .body{flex:1;min-height:0;margin-top:34px}
+  .ft{display:flex;justify-content:space-between;align-items:center;
+      font-size:14px;color:var(--ink3);border-top:1px solid var(--line);padding-top:16px;margin-top:auto}
+  .pg{font-variant-numeric:tabular-nums;letter-spacing:.06em}
+
+  .grid{display:grid;gap:20px}
+  .g2{grid-template-columns:1fr 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px 26px}
+  .card h3{margin-bottom:8px}
+  .card p{font-size:16px;line-height:1.62;color:var(--ink2)}
+  .num{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1.05}
+  .num small{font-size:20px;font-weight:600;color:var(--ink3);letter-spacing:0}
+  .tag{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;
+       letter-spacing:.03em}
+  .tag.ok{background:var(--good-soft);color:var(--good)}
+  .tag.no{background:var(--bad-soft);color:var(--bad)}
+  .tag.mid{background:var(--warn-soft);color:var(--warn)}
+  .tag.blue{background:var(--accent-soft);color:var(--accent)}
+
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);font-weight:700}
+  td b{color:var(--ink)}
+  code{font-family:"SF Mono",Consolas,monospace;font-size:.92em;background:rgba(22,35,59,.06);
+       padding:2px 6px;border-radius:5px}
+
+  .formula{background:var(--paper);border:1px solid var(--line);border-radius:12px;
+           padding:18px 22px;font-family:"SF Mono",Consolas,monospace;font-size:19px;line-height:1.7}
+  .formula .k{color:var(--accent);font-weight:700}
+  .flow{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+  .step{background:var(--paper);border:1px solid var(--line);border-radius:11px;padding:12px 15px;
+        font-size:15px;line-height:1.35;flex:1;text-align:center}
+  .step b{display:block;font-size:15px;margin-bottom:3px}
+  .step span{font-size:12.5px;color:var(--ink3)}
+  .arrow{color:var(--accent);font-size:20px;font-weight:700}
+  .step.hi{border-color:var(--accent);background:var(--accent-soft)}
+  .step.bad{border-color:rgba(192,69,63,.45);background:var(--bad-soft)}
+  .step.good{border-color:rgba(46,139,87,.45);background:var(--good-soft)}
+
+  .quote{border-left:3px solid var(--accent);padding:6px 0 6px 18px;font-size:18px;
+         line-height:1.65;color:var(--ink2)}
+  .hud{position:fixed;right:18px;bottom:16px;font-size:12px;color:#8892A6;letter-spacing:.08em;
+       user-select:none}
+  .cover{justify-content:center}
+  .cover .meta{margin-top:38px;font-size:17px;color:var(--ink3);line-height:1.9}
+  .cover .badge{display:inline-block;margin-bottom:22px;padding:6px 14px;border-radius:999px;
+                background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:700;
+                letter-spacing:.08em}
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 01 封面 -->
+  <section class="slide cover active">
+    <div class="badge">WEEKLY · 诊断模块</div>
+    <h1>从「伪反应直接判定」<br>到「<span class="accent">观测模型 + 后验校准</span>」</h1>
+    <p class="lead" style="max-width:1100px">本周把知识点掌握度从 0/1 硬判升级为带 slip/guess 的贝叶斯后验，
+      并用留目标项对照消除同一份证据被使用两次的问题。</p>
+    <div class="meta">
+      王家昀 · 诊断与评估端<br>
+      2026.11.23 – 11.29
+    </div>
+    <div class="ft"><span>Course Assistant · 诊断模块</span><span class="pg">01 / 08</span></div>
+  </section>
+
+  <!-- 02 概览 -->
+  <section class="slide">
+    <p class="kicker">Overview</p>
+    <h2>本周四件事</h2>
+    <div class="body">
+      <div class="grid g4">
+        <div class="card">
+          <p class="kicker" style="margin-bottom:14px">核心</p>
+          <div class="num">140<small> 行</small></div>
+          <p style="margin-top:10px"><b>DINA 后验校准</b><br>slip/guess 启发式估计 + 贝叶斯后验，替换 0/1 硬判</p>
+        </div>
+        <div class="card">
+          <p class="kicker" style="margin-bottom:14px">验证</p>
+          <div class="num">24<small> passed</small></div>
+          <p style="margin-top:10px"><b>新增单测全绿</b><br><code>test_dina_slip_guess.py</code>，0.53s</p>
+        </div>
+        <div class="card">
+          <p class="kicker" style="margin-bottom:14px">联调</p>
+          <div class="num">4<small> 类</small></div>
+          <p style="margin-top:10px"><b>第3讲四类验收</b><br>错答 / 模糊提问 / 同义改写 / 独立再答</p>
+        </div>
+        <div class="card">
+          <p class="kicker" style="margin-bottom:14px">共识</p>
+          <div class="num">1<small> 个</small></div>
+          <p style="margin-top:10px"><b>问题被独立复现</b><br>同伴实测同样指向「先追问再判」</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:22px;background:var(--accent-soft);border-color:rgba(47,111,178,.25)">
+        <p style="color:var(--ink)"><b>一句话结论：</b>诊断链路已经能稳定区分「明确错答」和「同义改写」，
+          但「模糊提问」仍会被直接判成未掌握——本周新增的校准让判定更软，下周要把「先追问、再判定」补上。</p>
+      </div>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报</span><span class="pg">02 / 08</span></div>
+  </section>
+
+  <!-- 03 核心改动 -->
+  <section class="slide">
+    <p class="kicker">Core · 1</p>
+    <h2>为什么要把 0/1 硬判换成后验</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:22px">
+      <div class="grid g2">
+        <div class="card">
+          <span class="tag no">改动前</span>
+          <h3 style="margin-top:12px">伪反应的 y 直接当掌握度</h3>
+          <p>y=1 就是 1.0，y=0 就是 0.0。等于是假设「对话证据永远准确」，
+            没有给学生粗心、蒙对、信号噪声留任何余地。</p>
+        </div>
+        <div class="card">
+          <span class="tag ok">改动后</span>
+          <h3 style="margin-top:12px">观测模型 + 贝叶斯后验</h3>
+          <p>把 y 看成「真实掌握 α」带噪声的观测：掌握也可能答错（slip），
+            没掌握也可能蒙对（guess），再反推 α。</p>
+        </div>
+      </div>
+      <div class="formula">
+        <div>观测：<span class="k">P(y=1 | α) = α·(1 − s) + (1 − α)·g</span></div>
+        <div style="margin-top:8px">后验 y=1：P(α | y=1) = (1−s)·α / [ (1−s)·α + g·(1−α) ]</div>
+        <div>后验 y=0：P(α | y=0) = s·α / [ s·α + (1−g)·(1−α) ]</div>
+      </div>
+      <p class="lead" style="margin-top:0">α 是 DINA AND 门给出的先验（该知识点要求的属性掌握连乘），
+        后验再用本知识点的伪反应修正一次。</p>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报</span><span class="pg">03 / 08</span></div>
+  </section>
+
+  <!-- 04 slip/guess 估计 -->
+  <section class="slide">
+    <p class="kicker">Core · 2</p>
+    <h2>slip / guess 怎么估：没有金标时的可解释近似</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:22px">
+      <div class="grid g2">
+        <div class="card">
+          <h3>基础值由置信度决定</h3>
+          <table style="margin-top:12px">
+            <tr><th>confidence</th><th>slip</th><th>guess</th></tr>
+            <tr><td>high</td><td>0.05</td><td>0.05</td></tr>
+            <tr><td>medium</td><td>0.15</td><td>0.20</td></tr>
+            <tr><td>low</td><td>0.30</td><td>0.35</td></tr>
+          </table>
+          <p style="margin-top:12px">上下限 0.02 – 0.45，避免极端值把后验推到 0 或 1。</p>
+        </div>
+        <div class="card">
+          <h3>三个方向性修正</h3>
+          <ul style="margin-top:12px;padding-left:20px;font-size:16px;line-height:2;color:var(--ink2)">
+            <li><b>跨模态冲突 ↑</b>：冲突越高，两个方向都可疑 → slip 与 guess 同时上调</li>
+            <li><b>证据量不足 ↑ slip</b>：证据量不足 时，答错更难归因于「真不会」</li>
+            <li><b>对话权重不足 ↑ guess</b>：对话权重偏低 时，答对更难归因于「真会」</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="background:var(--warn-soft);border-color:rgba(183,121,31,.3)">
+        <p style="color:var(--ink)"><b>诚实口径：</b>没有 item 级大样本，EM 标定不可行。
+          现在用的是可解释启发式，等真实作答积累后再做参数标定——这一点写在代码注释和文档里，不当作已标定。</p>
+      </div>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报</span><span class="pg">04 / 08</span></div>
+  </section>
+
+  <!-- 05 证据复用 / LOO -->
+  <section class="slide">
+    <p class="kicker">Core · 3</p>
+    <h2>消除「同一份证据被用两次」</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:20px">
+      <div>
+        <p style="font-size:15px;color:var(--ink3);margin-bottom:9px">
+          <span class="tag no">默认路径</span> 属性先验里已含目标知识点的证据，AND 门后又用它做后验 → 用两次，掌握度被高估
+        </p>
+        <div class="flow">
+          <div class="step"><b>属性加权平均</b><span>含本 kp 的 (y, w)</span></div>
+          <div class="arrow">→</div>
+          <div class="step"><b>AND 门连乘</b><span>得到先验 α</span></div>
+          <div class="arrow">→</div>
+          <div class="step bad"><b>后验校准</b><span>又用一次本 kp 的 y</span></div>
+          <div class="arrow">=</div>
+          <div class="step bad"><b>证据复用</b><span>结果偏乐观</span></div>
+        </div>
+      </div>
+      <div>
+        <p style="font-size:15px;color:var(--ink3);margin-bottom:9px">
+          <span class="tag ok">留目标项对照（留目标项对照）</span> 先剔除本 kp 贡献再算先验，后验只修正一次
+        </p>
+        <div class="flow">
+          <div class="step"><b>原始未惩罚向量</b><span>作为共同起算点</span></div>
+          <div class="arrow">→</div>
+          <div class="step"><b>剔除本 kp 贡献</b><span>无剩余证据则回到 0.5</span></div>
+          <div class="arrow">→</div>
+          <div class="step good"><b>AND 门连乘</b><span>纯先验 α</span></div>
+          <div class="arrow">→</div>
+          <div class="step good"><b>后验校准</b><span>证据各用一次</span></div>
+        </div>
+      </div>
+      <div class="grid g2" style="margin-top:2px">
+        <div class="card">
+          <h3>关键约束</h3>
+          <p>默认路径与每个有效 LOO 路径都从<b>同一份原始（未惩罚）属性向量</b>起算，
+            再各自施加一次先修惩罚——未参与重算的属性不会被重复扣分。</p>
+        </div>
+        <div class="card">
+          <h3>仍然保留默认路径</h3>
+          <p><code>留目标项对照</code> 默认 False，既有数值不变；
+            LOO 作为对照口径用于量化偏差，不改变线上行为。</p>
+        </div>
+      </div>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报</span><span class="pg">05 / 08</span></div>
+  </section>
+
+  <!-- 06 四类验收 -->
+  <section class="slide">
+    <p class="kicker">Joint Check · 第3讲 某知识点</p>
+    <h2>四类验收输入的实测结果</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:18px">
+      <table>
+        <tr><th style="width:15%">类型</th><th style="width:40%">输入</th><th style="width:17%">判定</th><th>结论</th></tr>
+        <tr>
+          <td><b>错答</b></td>
+          <td>我以为纸带只存输入，转移函数自己就能决定结果</td>
+          <td>y=0 · medium<br><span class="tag no">概念混淆</span></td>
+          <td>规则 4 命中误解词，强制否决，符合预期</td>
+        </tr>
+        <tr>
+          <td><b>同义改写</b></td>
+          <td>①为什么图灵机需要纸带，能不能举个例子<br>②纸带在图灵机里起什么作用？举个例子说明一下</td>
+          <td>y=1 · medium<br><span class="tag ok">逐项一致</span></td>
+          <td>得分 / ratio / 属性值完全相同，判定对措辞不敏感</td>
+        </tr>
+        <tr>
+          <td><b>独立再答</b></td>
+          <td>同一学生两次会话，同一知识点各问一次</td>
+          <td>y=1 · medium<br><span class="tag ok">聚合一致</span></td>
+          <td>多会话多数投票生效，结论稳定</td>
+        </tr>
+        <tr>
+          <td><b>模糊提问</b></td>
+          <td>图灵机那个东西，讲一下</td>
+          <td>y=0 · medium<br><span class="tag mid">依据不足</span></td>
+          <td>方向没错但证据太弱就下了结论，需先追问澄清</td>
+        </tr>
+      </table>
+      <div class="card" style="background:var(--accent-soft);border-color:rgba(47,111,178,.25)">
+        <p style="color:var(--ink)"><b>可复现：</b>四类输入均由项目真实链路跑出
+          （<code>对话采集 → 伪反应构造 → 诊断推断</code>），
+          说明已在 Issue #102 同步。</p>
+      </div>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报</span><span class="pg">06 / 08</span></div>
+  </section>
+
+  <!-- 07 模糊提问闭环 -->
+  <section class="slide">
+    <p class="kicker">Issue · 一个被独立验证的问题</p>
+    <h2>「模糊提问」需要先追问，而不是先判定</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:20px">
+      <div class="grid g3">
+        <div class="card">
+          <span class="tag blue">周一 · 我发现</span>
+          <h3 style="margin-top:12px">第3讲四类验收</h3>
+          <p>「图灵机那个东西，讲一下」被判未掌握、置信度 medium。
+            方向不错，但依据只有三个弱信号。</p>
+        </div>
+        <div class="card">
+          <span class="tag blue">周三 · 同伴复现</span>
+          <h3 style="margin-top:12px">同伴第3讲实测</h3>
+          <p>学生只说「这页没懂」时助教直接开讲。
+            建议先问一句「你是想弄清图灵机的定义，还是工作过程？」</p>
+        </div>
+        <div class="card">
+          <span class="tag blue">结论</span>
+          <h3 style="margin-top:12px">两条独立路径指向同一处</h3>
+          <p>诊断端和生成端各自发现同一个断点，
+            说明这不是个案，是链路上的结构性缺口。</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>下周改法：把「证据不足」从「直接判定」改成「先追问再判」</h3>
+        <div class="flow" style="margin-top:16px">
+          <div class="step"><b>输入</b><span>模糊 / 弱证据</span></div>
+          <div class="arrow">→</div>
+          <div class="step hi"><b>识别证据不足</b><span>无误解词、无进阶词</span></div>
+          <div class="arrow">→</div>
+          <div class="step hi"><b>追问澄清</b><span>定义 / 构成 / 工作过程</span></div>
+          <div class="arrow">→</div>
+          <div class="step"><b>再取证据</b><span>重新判定</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报</span><span class="pg">07 / 08</span></div>
+  </section>
+
+  <!-- 08 版本与下周 -->
+  <section class="slide">
+    <p class="kicker">Status &amp; Next</p>
+    <h2>版本进展与下周计划</h2>
+    <div class="body" style="display:flex;flex-direction:column;gap:22px">
+      <div class="grid g3">
+        <div class="card">
+          <p class="kicker" style="font-size:13px">合并项 1</p>
+          <h3 style="margin-top:8px">低置信度不生成</h3>
+          <p><code>主干分支</code><br>1 个中置信度 + 14 个低置信度点不再全部送入生成</p>
+        </div>
+        <div class="card">
+          <p class="kicker" style="font-size:13px">合并项 2</p>
+          <h3 style="margin-top:8px">第3讲统一网页</h3>
+          <p><code>主干分支</code><br>「本页练习」入口上线，联调有了同一入口</p>
+        </div>
+        <div class="card">
+          <p class="kicker" style="font-size:13px">合并项 3</p>
+          <h3 style="margin-top:8px">三端共验继续</h3>
+          <p>已合入主干分支<br>诊断提供明确错答证据，生成端对照</p>
+        </div>
+      </div>
+      <div class="grid g2">
+        <div class="card">
+          <h3>下周要交的</h3>
+          <ul style="margin-top:10px;padding-left:20px;font-size:16px;line-height:2;color:var(--ink2)">
+            <li>slip/guess 校准与 LOO 提 PR，附 24 条单测</li>
+            <li>模糊提问「先追问」补进诊断判定</li>
+            <li>第3讲共验证据按三端口径汇总</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>还在补的短板</h3>
+          <ul style="margin-top:10px;padding-left:20px;font-size:16px;line-height:2;color:var(--ink2)">
+            <li>证据仍以 fixture 为主，真实作答未接入</li>
+            <li>slip/guess 是启发式，未做金标标定</li>
+            <li>纯对话证据置信上限只有 medium</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="ft"><span>诊断模块 · 周报 · 谢谢</span><span class="pg">08 / 08</span></div>
+  </section>
+
+</div>
+<div class="hud">← → 翻页</div>
+
+<script>
+(function(){
+  var stage=document.getElementById('stage');
+  var slides=[].slice.call(document.querySelectorAll('.slide'));
+  var i=0;
+  function fit(){
+    var s=Math.min(window.innerWidth/1920, window.innerHeight/1080);
+    stage.style.transform='translate(-50%,-50%) scale('+s+')';
+  }
+  function go(n){
+    if(n<0||n>=slides.length) return;
+    slides[i].classList.remove('active');
+    i=n;
+    slides[i].classList.add('active');
+  }
+  document.addEventListener('keydown',function(e){
+    if(['ArrowRight','ArrowDown','PageDown',' '].indexOf(e.key)>-1){e.preventDefault();go(i+1);}
+    if(['ArrowLeft','ArrowUp','PageUp'].indexOf(e.key)>-1){e.preventDefault();go(i-1);}
+    if(e.key==='Home')go(0);
+    if(e.key==='End')go(slides.length-1);
+  });
+  document.addEventListener('click',function(e){
+    if(e.clientX > window.innerWidth*0.5) go(i+1); else go(i-1);
+  });
+  window.addEventListener('resize',fit);
+  fit();
+})();
+</script>
+</body>
+</html>
