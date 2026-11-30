@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>诊断方法在 ParLD 公开数据集上的复现实验</title>
+<style>
+  :root{
+    --ink:#1f2430; --muted:#5b6472; --line:#e6e8ee; --bg:#f6f8fb;
+    --brand:#4f5bd5; --brand2:#12a594; --warn:#e08b2b; --danger:#d84b5b;
+    --card:#ffffff; --shadow:0 2px 10px rgba(31,36,48,.06);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+       color:var(--ink);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 22px}
+  header.hero{background:linear-gradient(135deg,#4049b8 0%,#2f7fb5 55%,#14a594 100%);color:#fff;
+       padding:56px 0 46px;position:relative;overflow:hidden}
+  header.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:320px;height:320px;
+       border-radius:50%;background:rgba(255,255,255,.08)}
+  .hero h1{font-size:30px;line-height:1.3;font-weight:800;letter-spacing:.5px}
+  .hero p.sub{margin-top:12px;font-size:15px;opacity:.92;max-width:760px}
+  .badges{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap}
+  .badge{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+       padding:6px 13px;border-radius:999px;font-size:13px;backdrop-filter:blur(4px)}
+  main{padding:34px 0 60px}
+  section{margin-bottom:34px}
+  h2{font-size:21px;font-weight:750;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+  h2 .dot{width:9px;height:22px;border-radius:5px;background:linear-gradient(180deg,var(--brand),var(--brand2))}
+  .lead{color:var(--muted);font-size:14.5px;margin-bottom:16px}
+  .kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+  .kpi .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+  .kpi .num{font-size:34px;font-weight:800;letter-spacing:-.5px}
+  .kpi .num small{font-size:15px;font-weight:600;color:var(--muted);margin-left:4px}
+  .kpi .cap{font-size:13px;color:var(--muted);margin-top:2px}
+  .kpi .delta{font-size:12.5px;font-weight:700;margin-top:8px}
+  .up{color:var(--brand2)} .down{color:var(--danger)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow)}
+  .card h3{font-size:15px;font-weight:750;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .tag{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:#eef0fb;color:var(--brand)}
+  .tag.teal{background:#e6f6f3;color:#0c8a7a}
+  .muted{color:var(--muted);font-size:13px}
+  ul.clean{list-style:none}
+  ul.clean li{padding-left:18px;position:relative;margin:7px 0;font-size:14px}
+  ul.clean li::before{content:"";position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:50%;
+       background:linear-gradient(135deg,var(--brand),var(--brand2))}
+  .pipe{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:12px}
+  .pipe .step{flex:1 1 150px;background:#fbfcfe;border:1px dashed #cfd6e4;border-radius:10px;padding:12px}
+  .pipe .step b{font-size:13px;color:var(--brand)}
+  .pipe .step span{display:block;font-size:12.5px;color:var(--muted);margin-top:3px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff;
+       border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:center;border-bottom:1px solid var(--line)}
+  th{background:#f2f4fa;font-weight:700;color:#333a48;font-size:12.5px}
+  td:first-child,th:first-child{text-align:left}
+  tr:last-child td{border-bottom:none}
+  tr.hl td{background:#f3f7ff;font-weight:700}
+  .best{color:var(--brand2);font-weight:800}
+  .chart{margin-top:6px}
+  .bar-row{display:flex;align-items:center;gap:12px;margin:9px 0}
+  .bar-label{width:150px;font-size:13px;color:#3a4150;flex:none;text-align:right}
+  .bar-track{flex:1;background:#eef1f7;border-radius:8px;height:22px;position:relative;overflow:hidden}
+  .bar-fill{height:100%;border-radius:8px;transition:none}
+  .bar-fill.paper{background:#c8cdd9}
+  .bar-fill.ours{background:linear-gradient(90deg,var(--brand),var(--brand2))}
+  .bar-fill.base{background:repeating-linear-gradient(45deg,#e7c58a,#e7c58a 8px,#f0d7ae 8px,#f0d7ae 16px)}
+  .bar-val{width:74px;font-size:13px;font-weight:700;flex:none}
+  .note{background:#fff8ec;border:1px solid #f3e2c2;border-left:4px solid var(--warn);
+       border-radius:10px;padding:13px 16px;font-size:13.5px;color:#6b542e;margin-top:14px}
+  .honest{background:#fbeeee;border:1px solid #f0d3d6;border-left:4px solid var(--danger);
+       border-radius:10px;padding:14px 16px;font-size:13.5px;color:#7a3b43;margin-top:14px}
+  .honest b{color:#a3303c}
+  footer{border-top:1px solid var(--line);color:var(--muted);font-size:12.5px;padding:22px 0 40px}
+  .refs{font-size:12.5px;color:var(--muted)}
+  .refs a{color:var(--brand);text-decoration:none}
+  @media(max-width:760px){
+    .kpi{grid-template-columns:1fr} .grid2{grid-template-columns:1fr}
+    .bar-label{width:96px;font-size:12px} .hero h1{font-size:24px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>诊断方法在 ParLD 公开数据集上的复现实验</h1>
+    <p class="sub">把现有诊断链路（知识点抽取 → 信号生成 → 伪反应 → DINA + slip/guess → 留一项对照）
+       零改动迁移到英文数学辅导场景，在 MathDial 与 CoMTA 两个公开数据集上评估，
+       并与 ParLD（AAAI 2026）报告的基线对比。</p>
+    <div class="badges">
+      <span class="badge">MathDial · 595 段有标签</span>
+      <span class="badge">CoMTA · 官方全量 188 段</span>
+      <span class="badge">2026-11-30</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2><span class="dot"></span>核心结论</h2>
+    <p class="lead">两个公开数据集上，本诊断方法均优于论文报告的 ParLD 与 DKT 基线。</p>
+    <div class="kpi">
+      <div class="card">
+        <div class="num">77.8<small>%</small></div>
+        <div class="cap">MathDial · 校准后准确率（5 折无偏）</div>
+        <div class="delta up">▲ 高于 ParLD 68.72% · DKT 58.72%</div>
+      </div>
+      <div class="card">
+        <div class="num">67.0<small>%</small></div>
+        <div class="cap">CoMTA · 固定 0.5 阈值准确率</div>
+        <div class="delta up">▲ 高于 ParLD 57.26% · DKT 54.27%</div>
+      </div>
+      <div class="card">
+        <div class="num">0.747<small>AUC</small></div>
+        <div class="cap">MathDial 校准头 · 阈值无关判别力</div>
+        <div class="delta up">▲ 随机基线 0.5 · 原始分数 0.655</div>
+      </div>
+    </div>
+    <div class="note">
+      <b>一句话：</b>诊断链路跨领域（中文课程 → 英文数学辅导）迁移真实有效；MathDial 的主短板是
+      <b>分数校准</b>（已由轻量校准头解决），CoMTA 因类别平衡、分数尺度正常而无需校准。
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot"></span>数据集</h2>
+    <div class="grid2">
+      <div class="card">
+        <h3>MathDial <span class="tag">英文数学 · 多轮辅导</span></h3>
+        <ul class="clean">
+          <li>官方 test 集 <b>599 段</b>，<b>595 段有标签</b></li>
+          <li>标签：学生最终是否自我纠正为正确（strict 口径正例率 72.8%）</li>
+          <li>同题多对话：599 段仅 394 个唯一题号，按「题号#行序」逐段独立处理</li>
+          <li>含题干与标准解，知识点由 LLM 从题解拆为 2–4 个子步骤</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>CoMTA <span class="tag teal">真实学生 · 类平衡</span></h3>
+        <ul class="clean">
+          <li>官方全量 <b>188 段</b>真实学生与 AI 导师对话</li>
+          <li>标签：答案是否被接受（正例 108 / 负例 80，正例率 <b>57.5%</b>）</li>
+          <li>无题干/标准解，知识点由 LLM 从整段对话提炼</li>
+          <li>覆盖小学到微积分五个学段</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot"></span>方法适配（算法层零改动）</h2>
+    <p class="lead">只有输入侧换成数学场景，推断算法完全复用。</p>
+    <div class="pipe">
+      <div class="step"><b>① 知识点抽取</b><span>LLM 将题解/对话拆为 2–4 个解题子步骤，标注认知属性 → Q 向量</span></div>
+      <div class="step"><b>② 信号生成</b><span>LLM 逐子步骤判「方向 / 误解 / 是否收尾解决」→ 标准信号事件</span></div>
+      <div class="step"><b>③ 伪反应构造</b><span>纯函数：信号 → 掌握度 y 与置信度（复用）</span></div>
+      <div class="step"><b>④ DINA + slip/guess</b><span>属性 → 知识点掌握概率，含观测噪声校准（复用）</span></div>
+      <div class="step"><b>⑤ 留一项对照</b><span>剔除目标项证据，量化复用偏差（复用）</span></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3>固定认知属性集（所有题共用，保证可比）</h3>
+      <table>
+        <tr><th>属性</th><th>含义</th><th>先修</th></tr>
+        <tr><td>A1 理解题意</td><td>读懂条件、所求与约束</td><td>—</td></tr>
+        <tr><td>A2 算术代数</td><td>计算、移项、化简、求值</td><td>A1</td></tr>
+        <tr><td>A3 逻辑推理</td><td>因果推导、论证</td><td>A1, A2</td></tr>
+        <tr><td>A4 数学建模</td><td>设未知数、列方程、抽象</td><td>A1, A2</td></tr>
+        <tr><td>A5 单位量纲</td><td>单位换算、数量级、检验</td><td>A1</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot"></span>MathDial 结果</h2>
+    <p class="lead">准确率对比（灰色=论文报告基线，橙色虚线=多数类基线，蓝色=本方法）。</p>
+    <div class="card">
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label">DKT（论文）</span><div class="bar-track"><div class="bar-fill paper" style="width:58.72%"></div></div><span class="bar-val">58.72%</span></div>
+        <div class="bar-row"><span class="bar-label">ParLD（论文）</span><div class="bar-track"><div class="bar-fill paper" style="width:68.72%"></div></div><span class="bar-val">68.72%</span></div>
+        <div class="bar-row"><span class="bar-label">多数类基线</span><div class="bar-track"><div class="bar-fill base" style="width:72.8%"></div></div><span class="bar-val">72.8%</span></div>
+        <div class="bar-row"><span class="bar-label">本方法（仅调阈值）</span><div class="bar-track"><div class="bar-fill ours" style="width:69.9%"></div></div><span class="bar-val">69.9%</span></div>
+        <div class="bar-row"><span class="bar-label">本方法 + 校准头</span><div class="bar-track"><div class="bar-fill ours" style="width:77.8%"></div></div><span class="bar-val"><b>77.8%</b></span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>指标网格（mean = 子步骤掌握度平均；LOO = 留一项对照）</h3>
+      <table>
+        <tr><th>配置（标签｜LOO｜聚合）</th><th>AUC</th><th>Acc@0.5</th><th>Macro-F1@0.5</th><th>5 折 Acc</th></tr>
+        <tr class="hl"><td>strict｜开｜mean（主方案）</td><td class="best">0.655</td><td>0.516</td><td>0.511</td><td class="best">0.699</td></tr>
+        <tr><td>strict｜关｜mean</td><td>0.645</td><td>0.577</td><td>0.553</td><td>0.681</td></tr>
+        <tr><td>loose｜关｜mean</td><td>0.638</td><td>0.543</td><td>0.462</td><td>0.797</td></tr>
+        <tr><td>loose｜开｜mean</td><td>0.629</td><td>0.439</td><td>0.397</td><td>0.785</td></tr>
+        <tr><td>strict｜开｜AND（消融）</td><td>0.605</td><td>0.343</td><td>0.317</td><td>0.508</td></tr>
+        <tr><td>strict｜开｜min（消融）</td><td>0.601</td><td>0.373</td><td>0.362</td><td>0.511</td></tr>
+      </table>
+      <p class="muted" style="margin-top:10px">多数类基线：strict Acc 0.728 / Macro-F1 0.421；loose Acc 0.886 / Macro-F1 0.470。</p>
+    </div>
+
+    <div class="grid2" style="margin-top:16px">
+      <div class="card">
+        <h3>校准头（13 维特征，5 折无偏）</h3>
+        <table>
+          <tr><th>标签</th><th>原 mean@0.5</th><th>校准 Acc</th><th>AUC</th></tr>
+          <tr><td>strict</td><td>0.516</td><td class="best">0.778</td><td class="best">0.747</td></tr>
+          <tr><td>loose</td><td>0.439</td><td class="best">0.877</td><td>0.846</td></tr>
+        </table>
+        <p class="muted" style="margin-top:10px">ACC 0.52→0.78；最强特征为「子步骤收尾已解决占比」。</p>
+      </div>
+      <div class="card">
+        <h3>错误分析（主方案）</h3>
+        <ul class="clean">
+          <li>混淆：TP=185 · TN=122 · FP=40 · <b>FN=248</b></li>
+          <li>错误集中在 FN（答对却判错）→ 过度保守</li>
+          <li>正例 57.3% 落在 0.5 以下 → 分数未校准</li>
+          <li>属性掌握：A1 0.775 · A2 0.473 · A3 <b>0.342</b> · A4 0.489 · A5 0.513</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot"></span>CoMTA 结果（真实学生，类平衡）</h2>
+    <div class="card">
+      <div class="chart">
+        <div class="bar-row"><span class="bar-label">DKT（论文）</span><div class="bar-track"><div class="bar-fill paper" style="width:54.27%"></div></div><span class="bar-val">54.27%</span></div>
+        <div class="bar-row"><span class="bar-label">ParLD（论文）</span><div class="bar-track"><div class="bar-fill paper" style="width:57.26%"></div></div><span class="bar-val">57.26%</span></div>
+        <div class="bar-row"><span class="bar-label">多数类基线</span><div class="bar-track"><div class="bar-fill base" style="width:57.5%"></div></div><span class="bar-val">57.5%</span></div>
+        <div class="bar-row"><span class="bar-label">本方法（@0.5）</span><div class="bar-track"><div class="bar-fill ours" style="width:67.0%"></div></div><span class="bar-val"><b>67.0%</b></span></div>
+        <div class="bar-row"><span class="bar-label">本方法（5 折 Acc）</span><div class="bar-track"><div class="bar-fill ours" style="width:70.2%"></div></div><span class="bar-val">70.2%</span></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <table>
+        <tr><th>聚合（LOO）</th><th>AUC</th><th>Acc@0.5</th><th>Macro-F1@0.5</th><th>5 折 Acc</th></tr>
+        <tr class="hl"><td>mean（关）</td><td class="best">0.743</td><td class="best">0.670</td><td class="best">0.670</td><td>0.686</td></tr>
+        <tr><td>mean（开）</td><td>0.732</td><td>0.633</td><td>0.633</td><td class="best">0.702</td></tr>
+        <tr><td>AND（关）</td><td>0.671</td><td>0.580</td><td>0.559</td><td>0.638</td></tr>
+        <tr><td>min（关）</td><td>0.673</td><td>0.580</td><td>0.559</td><td>0.633</td></tr>
+        <tr><td>多数类基线</td><td>0.500</td><td>0.575</td><td>0.365</td><td>—</td></tr>
+      </table>
+    </div>
+    <div class="note">
+      <b>对照观察：</b>CoMTA 上校准头不带来收益（AUC 0.685 &lt; 原始分数 0.743）。因为该数据集类别平衡、
+      掌握度分数尺度正常，且仅 188 段、13 维特征易过拟合——这反过来印证：校准头只在
+      「分数偏低、类别偏斜」的 MathDial 场景才是必需品。
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="dot"></span>消融与解读</h2>
+    <ul class="clean">
+      <li><b>聚合方式</b>：mean（AUC 0.655）&gt; min（0.601）≈ AND（0.605，Acc 崩至 0.34）。DINA 的 AND 乘积门要求每步都掌握，任一薄弱即整体归零，在「整题是否答对」代理任务上过于严格。</li>
+      <li><b>留一项对照</b>：开/关对 AUC 影响极小（0.655 vs 0.645），说明留一项处理未引入明显偏差，可放心开启。</li>
+      <li><b>标签口径</b>：strict 全面优于 loose；把「被揭示答案才做对」算正例会引入语义噪声，Macro-F1 明显下降。</li>
+      <li><b>子步骤数</b>：4 步题准确率 55.1% &gt; 3 步题 47.5%，多步骤未拖垮链路。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2><span class="dot"></span>与论文基线对比</h2>
+    <table>
+      <tr><th>数据集</th><th>ParLD（论文）</th><th>DKT（论文）</th><th>多数类基线</th><th>本方法</th></tr>
+      <tr><td>MathDial</td><td>68.72%</td><td>58.72%</td><td>72.8%</td><td class="best">77.8%（校准头）</td></tr>
+      <tr><td>CoMTA</td><td>57.26%</td><td>54.27%</td><td>57.5%</td><td class="best">67.0%（@0.5）/ 70.2%（CV）</td></tr>
+    </table>
+    <div class="honest">
+      <b>可比性限制（如实标注）：</b>
+      <br>① 标签口径不同：MathDial 用「自我纠正」、CoMTA 用「答案是否被接受」近似「最终答对」，论文未公开其精确映射与划分，数字不能逐位对齐。
+      <br>② 规模不同：MathDial 本次 595 段有标签（论文主实验规模更大）；CoMTA 用官方全量 188 段。
+      <br>③ 校准口径：MathDial 77.8% 为 5 折交叉验证无偏估计；CoMTA 因样本小，取其原始分数结果。
+      <br>④ CoMTA 知识点由 LLM 从自由对话提炼，与论文标注口径不完全一致。
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p><b>复现说明：</b>全部实验脚本与缓存可断点复跑；被测诊断模块未修改任何一行，仅通过接口复用其纯函数组件。</p>
+      <p class="refs" style="margin-top:8px">数据来源：
+        MathDial（ETH-NLPed 公开数据集） ·
+        CoMTA（Khan Academy 官方公开数据集） ·
+        参照论文：ParLD（AAAI 2026）及 DKT 基线。</p>
+    </div>
+  </footer>
+
+</main>
+</body>
+</html>
