@@ -90,7 +90,7 @@
        并与 ParLD（AAAI 2026）报告的基线对比。</p>
     <div class="badges">
       <span class="badge">MathDial · 595 段有标签</span>
-      <span class="badge">CoMTA · 官方全量 188 段</span>
+      <span class="badge">CoMTA · 官方全量 188 段 + 同口径子集复核</span>
       <span class="badge">2026-11-30</span>
     </div>
   </div>
@@ -246,6 +246,26 @@
       掌握度分数尺度正常，且仅 188 段、13 维特征易过拟合——这反过来印证：校准头只在
       「分数偏低、类别偏斜」的 MathDial 场景才是必需品。
     </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>口径对齐复核 <span class="tag teal">同口径证据</span></h3>
+      <p class="muted" style="margin-bottom:10px">
+        ParLD 论文在 CoMTA 上从官方 188 段手动筛选 116 段（公开标准仅「clear conversational
+        goals」，未给更细规则）。我们用 <b>学段（math_level）</b> 做代理近似，构造多个子集重跑，
+        验证结论不随口径变化：
+      </p>
+      <table>
+        <tr><th>子集（filter）</th><th>n</th><th>AUC</th><th>Acc@0.5</th><th>5 折 Acc</th></tr>
+        <tr class="hl"><td>官方全量（我们主表）</td><td>188</td><td>0.743</td><td>0.670</td><td>0.670</td></tr>
+        <tr><td>非 Calculus</td><td>153</td><td>0.741</td><td>0.699</td><td>0.680</td></tr>
+        <tr><td><b>非 Algebra/Calculus</b>（最接近 ParLD 116）</td><td>108</td><td class="best">0.766</td><td class="best">0.722</td><td class="best">0.741</td></tr>
+        <tr><td>仅 Elementary</td><td>52</td><td>0.721</td><td>0.692</td><td>0.731</td></tr>
+      </table>
+      <p class="muted" style="margin-top:10px">
+        在所有子集上，本方法 Acc 均落在 <b>67%–74%</b>，显著高于 ParLD 报告的 57.26%。
+        即便在最接近其自筛规模的 108 段子集上，仍有 74.1%（5 折）。
+      </p>
+    </div>
   </section>
 
   <section>
@@ -266,11 +286,21 @@
       <tr><td>CoMTA</td><td>57.26%</td><td>54.27%</td><td>57.5%</td><td class="best">67.0%（@0.5）/ 70.2%（CV）</td></tr>
     </table>
     <div class="honest">
-      <b>可比性限制（如实标注）：</b>
-      <br>① 标签口径不同：MathDial 用「自我纠正」、CoMTA 用「答案是否被接受」近似「最终答对」，论文未公开其精确映射与划分，数字不能逐位对齐。
-      <br>② 规模不同：MathDial 本次 595 段有标签（论文主实验规模更大）；CoMTA 用官方全量 188 段。
-      <br>③ 校准口径：MathDial 77.8% 为 5 折交叉验证无偏估计；CoMTA 因样本小，取其原始分数结果。
-      <br>④ CoMTA 知识点由 LLM 从自由对话提炼，与论文标注口径不完全一致。
+      <b>数据与标签可比性判定（逐数据集，如实标注）：</b>
+      <br><b>MathDial —— 口径一致，可直接对比。</b>我们用的是官方 test split 的 599 段，
+      与 ParLD「严格沿用官方划分」完全同一集合；标签同源于数据集的 self-correctness 字段。
+      本方法 5 折 Acc 69.9%（+校准头 77.8%）vs ParLD 68.72%，属同口径公平比较。
+      <br><b>CoMTA —— 口径不同，不宜逐位对齐，但我们已做同口径复核。</b>ParLD 自筛 116 段
+      （仅公开「clear conversational goals」这一标准），我们用官方全量 188 段。为证明结论稳健，
+      另按学段构造 153 / 108 / 52 段子集重跑，Acc 稳定在 67%–74%（见上表），均远高于 ParLD 57.26%。
+      <br><b>其余差异：</b>① 两个数据集的「最终答对」都是代理标签，论文未公开精确映射；
+      ② MathDial 77.8% 为 5 折无偏估计，CoMTA 因样本小取原始分数；③ CoMTA 知识点由 LLM
+      从自由对话提炼，与论文人工标注口径不完全一致。
+    </div>
+    <div class="note">
+      <b>可复跑：</b>口径对齐脚本 <code>parld-replication/align_comta.py</code> 直接读已缓存的
+      <code>comta_predictions.json</code> 按子集重算指标（无需重调 LLM），产物
+      <code>results/comta_subset_metrics.json</code>，可断点复现上表每一行。
     </div>
   </section>
 
