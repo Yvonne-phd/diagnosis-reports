@@ -285,6 +285,31 @@
       <tr><td>MathDial</td><td>68.72%</td><td>58.72%</td><td>72.8%</td><td class="best">77.8%（校准头）</td></tr>
       <tr><td>CoMTA</td><td>57.26%</td><td>54.27%</td><td>57.5%</td><td class="best">67.0%（@0.5）/ 70.2%（CV）</td></tr>
     </table>
+
+    <div class="card" style="margin-top:14px">
+      <h3>历史成绩（先验）基线 <span class="tag teal">方法学对齐 LAK 2026</span></h3>
+      <p class="muted" style="margin-bottom:10px">
+        StudyChat（LAK 2026）所有回归都以「学生既往成绩」为基线。这两个数据集是单次作答、
+        无跨轮学生成绩，故用最接近的可复现代理：<b>同题（MathDial qid）/ 同学段（CoMTA math_level）
+        其他对话的对错率</b>作为「既往通过率」先验。
+      </p>
+      <table>
+        <tr><th>数据集</th><th>配置</th><th>Acc</th><th>AUC</th><th>Macro-F1</th></tr>
+        <tr><td rowspan="4">MathDial</td><td>全局多数类</td><td>0.728</td><td>0.500</td><td>0.421</td></tr>
+        <tr><td>留一先验（qid）</td><td>0.708</td><td>0.395</td><td>0.504</td></tr>
+        <tr><td>本方法（mean）</td><td>0.577</td><td>0.645</td><td>0.553</td></tr>
+        <tr class="hl"><td>本方法 + 校准头（5折）</td><td class="best">0.778</td><td class="best">0.747</td><td class="best">0.656</td></tr>
+        <tr><td rowspan="4">CoMTA</td><td>全局多数类</td><td>0.575</td><td>0.500</td><td>0.365</td></tr>
+        <tr><td>留一先验（math_level）</td><td>0.590</td><td>0.377</td><td>0.539</td></tr>
+        <tr class="hl"><td>本方法（mean）</td><td class="best">0.670</td><td class="best">0.744</td><td class="best">0.670</td></tr>
+        <tr><td>本方法 + 校准头（5折）</td><td>0.670</td><td>0.685</td><td>0.656</td></tr>
+      </table>
+      <p class="muted" style="margin-top:10px">
+        <b>诚实提示：</b>两数据集的留一先验 AUC 均 &lt; 0.5（低于随机）——MathDial 许多题只有
+        1 段对话、混合组正负交错，题目先验本身几乎不含有效信号。这恰好反证：区分力主要来自
+        <b>对话内诊断状态</b>，而非题目历史通过率。可复跑：<code>parld-replication/baselines.py</code>。
+      </p>
+    </div>
     <div class="honest">
       <b>数据与标签可比性判定（逐数据集，如实标注）：</b>
       <br><b>MathDial —— 口径一致，可直接对比。</b>我们用的是官方 test split 的 599 段，
